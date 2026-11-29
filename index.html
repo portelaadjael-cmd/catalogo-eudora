@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catálogo Eudora</title>
+<style>
+:root{--wine:#4d183b;--rose:#a65a83;--bg:#f7f4f6;--line:#eadfe7;--muted:#766a73}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#281d26;font:15px/1.45 Arial,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:24px max(20px,calc((100% - 1200px)/2))}
+h1{font: bold 30px Georgia,serif;margin:0 0 5px;color:var(--wine)}header p{margin:0;color:var(--muted)}
+main{max-width:1200px;margin:auto;padding:24px 18px 48px}
+.toolbar{display:flex;gap:12px;align-items:center;margin-bottom:18px}
+input{width:100%;border:1px solid #d9cbd5;border-radius:12px;background:#fff;padding:15px 16px;font-size:16px;outline:none}
+input:focus{border-color:var(--rose);box-shadow:0 0 0 3px #a65a831a}
+.count{white-space:nowrap;color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:13px;overflow:hidden;min-width:0}
+.photo{height:225px;background:#fff;display:flex;align-items:center;justify-content:center;padding:12px}
+.photo img{width:100%;height:100%;object-fit:contain}
+.placeholder{color:#a398a0;font-size:13px;text-align:center;border:1px dashed #e2d7df;border-radius:8px;width:100%;height:100%;display:grid;place-items:center;padding:15px}
+.info{padding:13px 14px 15px;border-top:1px solid #f0eaf0}
+.sku{font-size:11px;letter-spacing:.8px;color:var(--rose);font-weight:bold}
+.name{margin:6px 0 0;line-height:1.35;font-size:14px;min-height:38px}
+.status{font-size:11px;color:var(--muted);margin-top:9px}
+footer{color:var(--muted);font-size:12px;margin-top:22px}
+@media(max-width:600px){header{padding:20px 16px}h1{font-size:26px}.toolbar{align-items:stretch;flex-direction:column}.count{white-space:normal}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.photo{height:170px}.info{padding:10px}.name{font-size:13px}}
+</style>
+</head>
+<body>
+<header><h1>Catálogo Eudora</h1><p>Consulte os produtos pelo código ou nome.</p></header>
+<main>
+<div class="toolbar"><input id="search" type="search" placeholder="Buscar por SKU ou nome do produto..." autocomplete="off"><div class="count" id="count">Carregando produtos…</div></div>
+<section class="grid" id="grid"></section>
+<footer id="foot">Base importada da planilha enviada. Os produtos sem foto cadastrada serão identificados como pendentes; nenhum preço foi estimado.</footer>
+</main>
+<script>
+const imageBySku={
+"1062":"https://cdn.gbmedia.com.br/images/w_1500,f_webp,fl_progressive,q_auto:eco,w_800/v1/imagens/products/E01062/1_01062_EUDORA-NIINA-SECRETS-DESODORANTE-COL%C3%94NIA-100ml_embalagem.jpg",
+"1073":"https://cdn.gbmedia.com.br/images/w_1500,f_webp,fl_progressive,q_auto:eco,w_800/v1/imagens/products/E01073/1_01073_EUDORA-NIINA-SECRETS-LO%C3%87%C3%83O-HIDRATANTE-CORPORAL-200ml_embalagem.jpg",
+"1641":"https://cdn.gbmedia.com.br/images/w_1500,f_webp,fl_progressive,q_auto:eco,w_800/v1/imagens/product/E01641/2d0e3c0b-febd-4d7c-9cfc-90da549ba218-eud-siage-novas-fotos-hair-plastia-shampoo.jpg",
+"7066":"https://cdn.gbmedia.com.br/images/w_1500,f_webp,fl_progressive,q_auto:eco,w_800/v1/imagens/product/E07066/56e6f58b-c498-41fc-ad2d-f1693e839f6c-eud-siage-novas-fotos-cica-therapy-condicionador.jpg",
+"7234":"https://cdn.gbmedia.com.br/images/w_1500,f_webp,fl_progressive,q_auto:eco,w_800/v1/imagens/product/E07234/44939676-034c-4973-a52b-cd72f0bad2ef-eud-siage-novas-fotos-cica-therapy-leave-in.jpg"
+};
+const norm=v=>String(v??"").trim().replace(/^0+(?=\d)/,"");
+let products=[];
+function card(p){
+ const sku=norm(p.sku), src=imageBySku[sku];
+ const el=document.createElement("article");el.className="card";
+ const photo=document.createElement("div");photo.className="photo";
+ if(src){const img=document.createElement("img");img.loading="lazy";img.alt=p.nome;img.src=src;img.onerror=()=>{photo.innerHTML='<div class="placeholder">Imagem ainda não cadastrada</div>'};photo.append(img)}
+ else photo.innerHTML='<div class="placeholder">Imagem ainda não cadastrada</div>';
+ const info=document.createElement("div");info.className="info";
+ const code=document.createElement("div");code.className="sku";code.textContent="SKU "+String(p.sku).padStart(5,"0");
+ const name=document.createElement("div");name.className="name";name.textContent=p.nome;
+ const status=document.createElement("div");status.className="status";status.textContent=src?"Imagem oficial vinculada — carregamento externo":"Imagem pendente";
+ info.append(code,name,status);el.append(photo,info);return el;
+}
+function render(){
+ const q=norm(document.getElementById("search").value).toLocaleLowerCase("pt-BR");
+ const filtered=products.filter(p=>norm(p.sku).toLocaleLowerCase("pt-BR").includes(q)||p.nome.toLocaleLowerCase("pt-BR").includes(q));
+ const grid=document.getElementById("grid");grid.replaceChildren(...filtered.map(card));
+ document.getElementById("count").textContent=filtered.length+" de "+products.length+" produtos";
+}
+async function init(){
+ try{
+  const raw=await fetch("./products.json.gz.b64").then(r=>{if(!r.ok)throw Error("Não foi possível carregar a base");return r.text()});
+  const bytes=Uint8Array.from(atob(raw.trim()),c=>c.charCodeAt(0));
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  products=await new Response(stream).json();
+  render();document.getElementById("search").addEventListener("input",render);
+ }catch(e){document.getElementById("count").textContent="Erro ao carregar a base";document.getElementById("foot").textContent="Não foi possível abrir a base de produtos. Atualize a página ou tente novamente mais tarde."}
+}
+init();
+</script>
+</body></html>
