@@ -1,0 +1,31 @@
+name: Guardar imagens oficiais no catálogo
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'imagens/fontes.json'
+      - 'scripts/baixar_imagens.py'
+      - '.github/workflows/imagens.yml'
+permissions:
+  contents: write
+jobs:
+  imagens:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Baixar imagens oficiais validadas
+        run: python scripts/baixar_imagens.py
+      - name: Publicar somente as imagens obtidas
+        run: |
+          git add imagens/*.jpg
+          if git diff --cached --quiet; then
+            echo "Nenhuma imagem nova obtida"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Store verified Eudora images locally"
+          git push
